@@ -23,12 +23,12 @@ pub fn main() -> i32 {
 
 ## Compiler
 - Uses ANTLR4 for `grammar/idk.g4`
-- Monomorphization (Instantioates concere verison of template/generic prior to type validation)
+- Monomorphization (Instantiates concert verison of template/generic prior to type validation)
 - Semantic Analusis
 - Codegen
 
 ## Building
-### Pre Requiasites
+### Pre Requisites
 - Cmake
 - C++ compiler (maybe `g++` or `clang++`)
 - `antlr4-cpp-runtime`
@@ -58,7 +58,7 @@ antlr4 -Dlanguage=Cpp -visitor -no-listener grammar/idk.g4
 
 
 ## Next Steps
-- Richer diagonstics (maybe line/column error, I aint doing column tho)
+- Richer diagnostics (maybe line/column error, I aint doing column tho)
 - Minimal Standard library (thats my aim to remove duct taped C stdlib support and write a better one)
 
 
