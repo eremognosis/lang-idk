@@ -22,6 +22,8 @@ class idkBaseVisitor : public idkVisitor {
 
         virtual std::any visitFnDecl (idkParser::FnDeclContext *ctx) override { return visitChildren (ctx); }
 
+        virtual std::any visitFnQual (idkParser::FnQualContext *ctx) override { return visitChildren (ctx); }
+
         virtual std::any visitFnSig (idkParser::FnSigContext *ctx) override { return visitChildren (ctx); }
 
         virtual std::any visitParamList (idkParser::ParamListContext *ctx) override { return visitChildren (ctx); }
@@ -127,6 +129,12 @@ class idkBaseVisitor : public idkVisitor {
         virtual std::any visitBitXorExpr (idkParser::BitXorExprContext *ctx) override { return visitChildren (ctx); }
 
         virtual std::any visitParenExpr (idkParser::ParenExprContext *ctx) override { return visitChildren (ctx); }
+
+        virtual std::any visitSizeofTypeExpr (idkParser::SizeofTypeExprContext *ctx) override {
+            return visitChildren (ctx);
+        }
+
+        virtual std::any visitSizeofExpr (idkParser::SizeofExprContext *ctx) override { return visitChildren (ctx); }
 
         virtual std::any visitStructLitExpr (idkParser::StructLitExprContext *ctx) override {
             return visitChildren (ctx);

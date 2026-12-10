@@ -25,6 +25,8 @@ class idkVisitor : public antlr4::tree::AbstractParseTreeVisitor {
 
         virtual std::any visitFnDecl (idkParser::FnDeclContext *context) = 0;
 
+        virtual std::any visitFnQual (idkParser::FnQualContext *context) = 0;
+
         virtual std::any visitFnSig (idkParser::FnSigContext *context) = 0;
 
         virtual std::any visitParamList (idkParser::ParamListContext *context) = 0;
@@ -116,6 +118,10 @@ class idkVisitor : public antlr4::tree::AbstractParseTreeVisitor {
         virtual std::any visitBitXorExpr (idkParser::BitXorExprContext *context) = 0;
 
         virtual std::any visitParenExpr (idkParser::ParenExprContext *context) = 0;
+
+        virtual std::any visitSizeofTypeExpr (idkParser::SizeofTypeExprContext *context) = 0;
+
+        virtual std::any visitSizeofExpr (idkParser::SizeofExprContext *context) = 0;
 
         virtual std::any visitStructLitExpr (idkParser::StructLitExprContext *context) = 0;
 

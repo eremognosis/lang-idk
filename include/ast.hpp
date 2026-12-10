@@ -56,7 +56,11 @@ class AstBuilder : public idkBaseVisitor {
 
         FnDecl build_fn_decl (idkParser::FnDeclContext *ctx, bool is_pub = false) {
             FnDecl fn = build_fn_sig (ctx->fnSig (), is_pub);
-            fn.body   = build_block (ctx->block ());
+            for (auto *q: ctx->fnQual ()) {
+                if (q->STATIC ()) fn.is_static = true;
+                if (q->INLINE ()) fn.is_inline = true;
+            }
+            fn.body = build_block (ctx->block ());
             return fn;
         }
 
@@ -102,13 +106,20 @@ class AstBuilder : public idkBaseVisitor {
             t.target         = to_type (ctx->type ());
             return t;
         }
+
+        ExternBlock build_extern_block (idkParser::ExternBlockContext *ctx) {
+            ExternBlock ext;
+            ext.abi = ctx->STR_LIT ()->getText ();
+            for (auto *sig: ctx->fnSig ()) ext.funcs.push_back (build_fn_sig (sig, false));
+            return ext;
+        }
         // dil ko khush rakhne ko 'Ghalib' ye khayal acha hai
         std::any make_binary (idkParser::ExprContext *lhs, const str_ &op, idkParser::ExprContext *rhs) {
             auto node = std::make_unique<BinaryExpr> ();
             node->op  = op;
             node->lhs = to_expr (lhs);
             node->rhs = to_expr (rhs);
-            return static_cast<Expr*>(node.release ());
+            return static_cast<Expr *> (node.release ());
         }
 
     public:
@@ -126,7 +137,8 @@ class AstBuilder : public idkBaseVisitor {
                     prog.enums.push_back (build_enum_decl (item->enumDecl (), is_pub));
                 else if (item->typeAlias ())
                     prog.type_aliases.push_back (build_type_alias (item->typeAlias (), is_pub));
-                // TODO: extern later
+                else if (item->externBlock ())
+                    prog.externs.push_back (build_extern_block (item->externBlock ()));
             }
             return prog;
         }
@@ -166,10 +178,11 @@ class AstBuilder : public idkBaseVisitor {
         } // why am i doing this?
 
         std::any visitVarStmt (idkParser::VarStmtContext *ctx) override {
-            auto node      = std::make_unique<VarStmt> ();
-            node->is_const = (ctx->LET () != nullptr);
-            node->name     = ctx->IDENT ()->getText ();
-            node->has_type = (ctx->type () != nullptr);
+            auto node       = std::make_unique<VarStmt> ();
+            node->is_static = (ctx->STATIC () != nullptr);
+            node->is_const  = (ctx->LET () != nullptr);
+            node->name      = ctx->IDENT ()->getText ();
+            node->has_type  = (ctx->type () != nullptr);
             if (node->has_type) node->type = to_type (ctx->type ());
             node->init = to_expr (ctx->expr ());
             return static_cast<Stmt *> (node.release ());
@@ -283,8 +296,8 @@ class AstBuilder : public idkBaseVisitor {
             return static_cast<Expr *> (node.release ());
         }
 
-        std::any visitShiftExpr(idkParser::ShiftExprContext *ctx) override {
-            return make_binary (ctx->expr(0), ctx->children[1]->getText (), ctx->expr (1));
+        std::any visitShiftExpr (idkParser::ShiftExprContext *ctx) override {
+            return make_binary (ctx->expr (0), ctx->children[1]->getText (), ctx->expr (1));
         }
         std::any visitBitAndExpr (idkParser::BitAndExprContext *ctx) override {
             return make_binary (ctx->expr (0), "&", ctx->expr (1));
@@ -305,6 +318,58 @@ class AstBuilder : public idkBaseVisitor {
         std::any visitLogicOrExpr (idkParser::LogicOrExprContext *ctx) override {
             return make_binary (ctx->expr (0), "||", ctx->expr (1));
         }
-        
+        std::any visitIndexExpr (idkParser::IndexExprContext *ctx) override {
+            auto node   = std::make_unique<IndexExpr> ();
+            node->base  = to_expr (ctx->expr (0));
+            node->index = to_expr (ctx->expr (1));
+            return static_cast<Expr *> (node.release ());
+        }
 
+        std::any visitFieldAccessExpr (idkParser::FieldAccessExprContext *ctx) override {
+            auto node   = std::make_unique<FieldExpr> ();
+            node->base  = to_expr (ctx->expr ());
+            node->field = ctx->IDENT ()->getText ();
+            return static_cast<Expr *> (node.release ());
+        }
+
+        std::any visitCastExpr (idkParser::CastExprContext *ctx) override {
+            auto node         = std::make_unique<CastExpr> ();
+            node->expr        = to_expr (ctx->expr ());
+            node->target_type = to_type (ctx->type ());
+            return static_cast<Expr *> (node.release ());
+        }
+
+        std::any visitStructLitExpr (idkParser::StructLitExprContext *ctx) override {
+            auto node = std::make_unique<StructLitExpr> ();
+            if (ctx->IDENT ()) node->name = ctx->IDENT ()->getText ();
+            node->generic_args = build_generic_args (ctx->genericArgs ());
+            if (ctx->fieldInitList ()) {
+                for (auto *f: ctx->fieldInitList ()->fieldInit ()) {
+                    node->fields.push_back (FieldInit{f->IDENT ()->getText (), to_expr (f->expr ())});
+                }
+            }
+            return static_cast<Expr *> (node.release ());
+        }
+
+        std::any visitArrayLitExpr (idkParser::ArrayLitExprContext *ctx) override {
+            auto node = std::make_unique<ArrayLitExpr> ();
+            if (ctx->argList ()) {
+                for (auto *e: ctx->argList ()->expr ()) node->elems.push_back (to_expr (e));
+            }
+            return static_cast<Expr *> (node.release ());
+        }
+
+        std::any visitSizeofTypeExpr (idkParser::SizeofTypeExprContext *ctx) override {
+            auto node         = std::make_unique<SizeofExpr> ();
+            node->is_type     = true;
+            node->target_type = to_type (ctx->type ());
+            return static_cast<Expr *> (node.release ());
+        }
+
+        std::any visitSizeofExpr (idkParser::SizeofExprContext *ctx) override {
+            auto node     = std::make_unique<SizeofExpr> ();
+            node->is_type = false;
+            node->expr    = to_expr (ctx->expr ());
+            return static_cast<Expr *> (node.release ());
+        }
 };

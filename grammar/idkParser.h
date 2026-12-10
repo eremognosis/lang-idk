@@ -29,74 +29,77 @@ class idkParser : public antlr4::Parser {
             BREAK         = 17,
             CONTINUE      = 18,
             AS            = 19,
-            TRUE          = 20,
-            FALSE         = 21,
-            NULL_         = 22,
-            I8            = 23,
-            I16           = 24,
-            I32           = 25,
-            I64           = 26,
-            ISIZE         = 27,
-            U8            = 28,
-            U16           = 29,
-            U32           = 30,
-            U64           = 31,
-            USIZE         = 32,
-            F32           = 33,
-            F64           = 34,
-            BOOL          = 35,
-            VOID          = 36,
-            ARROW         = 37,
-            DOTDOT        = 38,
-            SHL_EQ        = 39,
-            SHR_EQ        = 40,
-            PLUS_EQ       = 41,
-            MINUS_EQ      = 42,
-            STAR_EQ       = 43,
-            SLASH_EQ      = 44,
-            MOD_EQ        = 45,
-            AND_EQ        = 46,
-            OR_EQ         = 47,
-            XOR_EQ        = 48,
-            SHL           = 49,
-            SHR           = 50,
-            EQ            = 51,
-            NEQ           = 52,
-            LTE           = 53,
-            GTE           = 54,
-            AND_AND       = 55,
-            OR_OR         = 56,
-            LPAREN        = 57,
-            RPAREN        = 58,
-            LBRACE        = 59,
-            RBRACE        = 60,
-            LBRACK        = 61,
-            RBRACK        = 62,
-            SEMI          = 63,
-            COLON         = 64,
-            COMMA         = 65,
-            DOT           = 66,
-            ASSIGN        = 67,
-            PLUS          = 68,
-            MINUS         = 69,
-            STAR          = 70,
-            SLASH         = 71,
-            MOD           = 72,
-            AMP           = 73,
-            PIPE          = 74,
-            CARET         = 75,
-            TILDE         = 76,
-            BANG          = 77,
-            LT            = 78,
-            GT            = 79,
-            FLOAT_LIT     = 80,
-            INT_LIT       = 81,
-            STR_LIT       = 82,
-            CHAR_LIT      = 83,
-            IDENT         = 84,
-            LINE_COMMENT  = 85,
-            BLOCK_COMMENT = 86,
-            WS            = 87
+            SIZEOF        = 20,
+            STATIC        = 21,
+            INLINE        = 22,
+            TRUE          = 23,
+            FALSE         = 24,
+            NULL_         = 25,
+            I8            = 26,
+            I16           = 27,
+            I32           = 28,
+            I64           = 29,
+            ISIZE         = 30,
+            U8            = 31,
+            U16           = 32,
+            U32           = 33,
+            U64           = 34,
+            USIZE         = 35,
+            F32           = 36,
+            F64           = 37,
+            BOOL          = 38,
+            VOID          = 39,
+            ARROW         = 40,
+            DOTDOT        = 41,
+            SHL_EQ        = 42,
+            SHR_EQ        = 43,
+            PLUS_EQ       = 44,
+            MINUS_EQ      = 45,
+            STAR_EQ       = 46,
+            SLASH_EQ      = 47,
+            MOD_EQ        = 48,
+            AND_EQ        = 49,
+            OR_EQ         = 50,
+            XOR_EQ        = 51,
+            SHL           = 52,
+            SHR           = 53,
+            EQ            = 54,
+            NEQ           = 55,
+            LTE           = 56,
+            GTE           = 57,
+            AND_AND       = 58,
+            OR_OR         = 59,
+            LPAREN        = 60,
+            RPAREN        = 61,
+            LBRACE        = 62,
+            RBRACE        = 63,
+            LBRACK        = 64,
+            RBRACK        = 65,
+            SEMI          = 66,
+            COLON         = 67,
+            COMMA         = 68,
+            DOT           = 69,
+            ASSIGN        = 70,
+            PLUS          = 71,
+            MINUS         = 72,
+            STAR          = 73,
+            SLASH         = 74,
+            MOD           = 75,
+            AMP           = 76,
+            PIPE          = 77,
+            CARET         = 78,
+            TILDE         = 79,
+            BANG          = 80,
+            LT            = 81,
+            GT            = 82,
+            FLOAT_LIT     = 83,
+            INT_LIT       = 84,
+            STR_LIT       = 85,
+            CHAR_LIT      = 86,
+            IDENT         = 87,
+            LINE_COMMENT  = 88,
+            BLOCK_COMMENT = 89,
+            WS            = 90
         };
 
         enum {
@@ -104,37 +107,38 @@ class idkParser : public antlr4::Parser {
             RuleTopItem       = 1,
             RuleExternBlock   = 2,
             RuleFnDecl        = 3,
-            RuleFnSig         = 4,
-            RuleParamList     = 5,
-            RuleParam         = 6,
-            RuleStructDecl    = 7,
-            RuleStructMember  = 8,
-            RuleFieldDecl     = 9,
-            RuleEnumDecl      = 10,
-            RuleEnumVariant   = 11,
-            RuleTypeAlias     = 12,
-            RuleConstDecl     = 13,
-            RuleGenericParams = 14,
-            RuleGenericArgs   = 15,
-            RuleType          = 16,
-            RuleTypeList      = 17,
-            RulePrimType      = 18,
-            RuleBlock         = 19,
-            RuleStmt          = 20,
-            RuleVarStmt       = 21,
-            RuleReturnStmt    = 22,
-            RuleIfStmt        = 23,
-            RuleWhileStmt     = 24,
-            RuleForStmt       = 25,
-            RuleDeferStmt     = 26,
-            RuleExprStmt      = 27,
-            RuleAssignOp      = 28,
-            RuleExpr          = 29,
-            RulePrimaryExpr   = 30,
-            RuleArgList       = 31,
-            RuleFieldInitList = 32,
-            RuleFieldInit     = 33,
-            RuleLiteral       = 34
+            RuleFnQual        = 4,
+            RuleFnSig         = 5,
+            RuleParamList     = 6,
+            RuleParam         = 7,
+            RuleStructDecl    = 8,
+            RuleStructMember  = 9,
+            RuleFieldDecl     = 10,
+            RuleEnumDecl      = 11,
+            RuleEnumVariant   = 12,
+            RuleTypeAlias     = 13,
+            RuleConstDecl     = 14,
+            RuleGenericParams = 15,
+            RuleGenericArgs   = 16,
+            RuleType          = 17,
+            RuleTypeList      = 18,
+            RulePrimType      = 19,
+            RuleBlock         = 20,
+            RuleStmt          = 21,
+            RuleVarStmt       = 22,
+            RuleReturnStmt    = 23,
+            RuleIfStmt        = 24,
+            RuleWhileStmt     = 25,
+            RuleForStmt       = 26,
+            RuleDeferStmt     = 27,
+            RuleExprStmt      = 28,
+            RuleAssignOp      = 29,
+            RuleExpr          = 30,
+            RulePrimaryExpr   = 31,
+            RuleArgList       = 32,
+            RuleFieldInitList = 33,
+            RuleFieldInit     = 34,
+            RuleLiteral       = 35
         };
 
         explicit idkParser (antlr4::TokenStream *input);
@@ -158,6 +162,7 @@ class idkParser : public antlr4::Parser {
         class TopItemContext;
         class ExternBlockContext;
         class FnDeclContext;
+        class FnQualContext;
         class FnSigContext;
         class ParamListContext;
         class ParamContext;
@@ -247,12 +252,27 @@ class idkParser : public antlr4::Parser {
                 virtual size_t getRuleIndex () const override;
                 FnSigContext *fnSig ();
                 BlockContext *block ();
+                std::vector<FnQualContext *> fnQual ();
+                FnQualContext *fnQual (size_t i);
 
 
                 virtual std::any accept (antlr4::tree::ParseTreeVisitor *visitor) override;
         };
 
         FnDeclContext *fnDecl ();
+
+        class FnQualContext : public antlr4::ParserRuleContext {
+            public:
+                FnQualContext (antlr4::ParserRuleContext *parent, size_t invokingState);
+                virtual size_t getRuleIndex () const override;
+                antlr4::tree::TerminalNode *STATIC ();
+                antlr4::tree::TerminalNode *INLINE ();
+
+
+                virtual std::any accept (antlr4::tree::ParseTreeVisitor *visitor) override;
+        };
+
+        FnQualContext *fnQual ();
 
         class FnSigContext : public antlr4::ParserRuleContext {
             public:
@@ -619,6 +639,7 @@ class idkParser : public antlr4::Parser {
                 antlr4::tree::TerminalNode *SEMI ();
                 antlr4::tree::TerminalNode *LET ();
                 antlr4::tree::TerminalNode *VAR ();
+                antlr4::tree::TerminalNode *STATIC ();
                 antlr4::tree::TerminalNode *COLON ();
                 TypeContext *type ();
 
@@ -953,6 +974,18 @@ class idkParser : public antlr4::Parser {
                 virtual std::any accept (antlr4::tree::ParseTreeVisitor *visitor) override;
         };
 
+        class SizeofExprContext : public PrimaryExprContext {
+            public:
+                SizeofExprContext (PrimaryExprContext *ctx);
+
+                antlr4::tree::TerminalNode *SIZEOF ();
+                antlr4::tree::TerminalNode *LPAREN ();
+                ExprContext *expr ();
+                antlr4::tree::TerminalNode *RPAREN ();
+
+                virtual std::any accept (antlr4::tree::ParseTreeVisitor *visitor) override;
+        };
+
         class LiteralExprContext : public PrimaryExprContext {
             public:
                 LiteralExprContext (PrimaryExprContext *ctx);
@@ -983,6 +1016,18 @@ class idkParser : public antlr4::Parser {
                 antlr4::tree::TerminalNode *IDENT ();
                 FieldInitListContext *fieldInitList ();
                 GenericArgsContext *genericArgs ();
+
+                virtual std::any accept (antlr4::tree::ParseTreeVisitor *visitor) override;
+        };
+
+        class SizeofTypeExprContext : public PrimaryExprContext {
+            public:
+                SizeofTypeExprContext (PrimaryExprContext *ctx);
+
+                antlr4::tree::TerminalNode *SIZEOF ();
+                antlr4::tree::TerminalNode *LPAREN ();
+                TypeContext *type ();
+                antlr4::tree::TerminalNode *RPAREN ();
 
                 virtual std::any accept (antlr4::tree::ParseTreeVisitor *visitor) override;
         };

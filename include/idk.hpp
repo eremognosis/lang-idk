@@ -82,6 +82,11 @@ struct CastExpr : Expr {
 struct ArrayLitExpr : Expr {
         std::vector<ExPtr> elems;
 };
+struct SizeofExpr : Expr {
+        bool is_type = false;
+        Type target_type;
+        ExPtr expr;
+};
 struct FieldExpr : Expr {
         ExPtr base;
         str_ field;
@@ -109,6 +114,7 @@ struct VarStmt : Stmt {
         Type type;
         bool has_type;
         ExPtr init;
+        bool is_static = false;
 };
 struct ReturnStmt : Stmt {
         ExPtr val;
@@ -141,6 +147,7 @@ struct ForStmt : Stmt {
         ExPtr start;
         ExPtr end;
         std::unique_ptr<BlockStmt> body;
+        Type var_type = Type::prim ("i32");
 };
 struct DeferStmt : Stmt {
         SPtr stmt;
@@ -165,6 +172,8 @@ struct FnDecl {
         Type ret_type = Type::prim ("void");
         std::unique_ptr<BlockStmt> body;
         std::vector<str_> generic_params;
+        bool is_static = false;
+        bool is_inline = false;
 };
 
 struct StructDecl {

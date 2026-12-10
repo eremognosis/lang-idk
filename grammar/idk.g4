@@ -25,7 +25,12 @@ externBlock
 // --- Declarations ---
 
 fnDecl
-    : fnSig block
+    : fnQual* fnSig block
+    ;
+
+fnQual
+    : STATIC
+    | INLINE
     ;
 
 fnSig
@@ -118,7 +123,7 @@ stmt
     ;
 
 varStmt
-    : ( LET | VAR ) IDENT ( COLON type )? ASSIGN expr SEMI
+    : STATIC? ( LET | VAR ) IDENT ( COLON type )? ASSIGN expr SEMI
     ;
 
 returnStmt
@@ -172,6 +177,8 @@ expr
 
 primaryExpr
     : LPAREN expr RPAREN                                # ParenExpr
+    | SIZEOF LPAREN type RPAREN                         # SizeofTypeExpr
+    | SIZEOF LPAREN expr RPAREN                         # SizeofExpr
     | DOT ( IDENT genericArgs? )? LBRACE fieldInitList? RBRACE # StructLitExpr
     | LBRACK argList? RBRACK                            # ArrayLitExpr
     | literal                                           # LiteralExpr
@@ -224,6 +231,9 @@ DEFER    : 'defer' ;
 BREAK    : 'break' ;
 CONTINUE : 'continue' ;
 AS       : 'as' ;
+SIZEOF   : 'sizeof' ;
+STATIC   : 'static' ;
+INLINE   : 'inline' ;
 TRUE     : 'true' ;
 FALSE    : 'false' ;
 NULL     : 'null' ;
