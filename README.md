@@ -1,6 +1,6 @@
 # idk
 
-A statically type, C-transpiled language with explicit ptr (unlike certain C like language try to avoid), zero-cost monomorphization (WITHOUT THE BEUROCRACY!) abd direct C ABI.
+A statically typed, C-transpiled language with explicit ptr (unlike certain C like language try to avoid), zero-cost monomorphization (WITHOUT THE BUREAUCRACY!) abd direct C ABI.
 
 ```zig
 extern "C" {
@@ -15,7 +15,7 @@ pub fn main() -> i32 {
 ```
 
 ## Features
-- Static Types: Fixed with Integers (i8, i32, u8 - u64, isize, usize), floats, booleans
+- Static Types: Fixed width Integers (i8, i32, u8 - u64, isize, usize), floats, booleans
 - Generics
 - Structs with methods
 - Scope bound defer
@@ -24,7 +24,7 @@ pub fn main() -> i32 {
 ## Compiler
 - Uses ANTLR4 for `grammar/idk.g4`
 - Monomorphization (Instantiates concert verison of template/generic prior to type validation)
-- Semantic Analusis
+- Semantic Analysis
 - Codegen
 
 ## Building
@@ -58,7 +58,7 @@ antlr4 -Dlanguage=Cpp -visitor -no-listener grammar/idk.g4
 
 
 ## Next Steps
-- Richer diagnostics (maybe line/column error, I aint doing column tho)
+- Richer diagnostics (maybe line/column error, I ain't doing column tho)
 - Minimal Standard library (thats my aim to remove duct taped C stdlib support and write a better one)
 
 
