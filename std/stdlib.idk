@@ -1,0 +1,14 @@
+#once
+
+extern "C" {
+    fn malloc (sz: usize) -> *void;
+    fn calloc (nmemb: usize, sz: usize) -> *void;
+    fn realloc (ptr: *void, sz: usize) -> *void;
+    fn free (ptr: *void);
+    fn exit (status: i32);
+    fn abort ();
+    fn atoi (s: *const char) -> i32;
+    fn abs (x: i32) -> i32;
+    fn rand () -> i32;
+    fn srand (seed: u32);
+}

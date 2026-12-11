@@ -304,9 +304,8 @@ class AstBuilder : public idkBaseVisitor {
         std::any visitCallExpr (idkParser::CallExprContext *ctx) override {
             auto node    = std::make_unique<CallExpr> ();
             node->callee = to_expr (ctx->expr ());
-            if (ctx->argList ()) {
-                for (auto *arg: ctx->argList ()->expr ()) { node->args.push_back (to_expr (arg)); }
-            }
+            if (ctx->argList ())
+                for (auto *arg: ctx->argList ()->expr ()) node->args.push_back (to_expr (arg));
             return static_cast<Expr *> (node.release ());
         }
 
@@ -367,9 +366,8 @@ class AstBuilder : public idkBaseVisitor {
 
         std::any visitArrayLitExpr (idkParser::ArrayLitExprContext *ctx) override {
             auto node = std::make_unique<ArrayLitExpr> ();
-            if (ctx->argList ()) {
+            if (ctx->argList ())
                 for (auto *e: ctx->argList ()->expr ()) node->elems.push_back (to_expr (e));
-            }
             return static_cast<Expr *> (node.release ());
         }
 

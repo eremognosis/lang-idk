@@ -1,0 +1,116 @@
+#once
+import "stdlib.idk";
+import "string.idk";
+
+struct vector[T] {
+    data: *T,
+    size: usize,
+    cap: usize,
+
+    pub static inline fn init () -> vector[T] {
+        return .vector[T]{ data: null, size: 0, cap: 0 };
+    }
+
+    pub static inline fn with_capacity (capacity: usize) -> vector[T] {
+        var v: vector[T] = .vector[T]{ data: null, size: 0, cap: 0 };
+        v.reserve (capacity);
+        return v;
+    }
+
+    pub static inline fn allocate (self: *vector[T], capacity: usize) {
+        self.reserve (capacity);
+    }
+
+    pub static inline fn deinit (self: *vector[T]) {
+        if self.data != null {
+            free (self.data as *void);
+            self.data = null;
+        }
+        self.size = 0;
+        self.cap  = 0;
+    }
+
+    pub static inline fn len (self: *const vector[T]) -> usize { return self.size; }
+
+    pub static inline fn capacity (self: *const vector[T]) -> usize { return self.cap; }
+
+    pub static inline fn empty (self: *const vector[T]) -> bool { return self.size == 0; }
+
+    pub static inline fn clear (self: *vector[T]) { self.size = 0; }
+
+    pub static inline fn reserve (self: *vector[T], new_cap: usize) {
+        if new_cap <= self.cap { return; }
+        let bytes: usize = new_cap * sizeof (T);
+        if self.data == null {
+            self.data = malloc (bytes) as *T;
+        } else {
+            self.data = realloc (self.data as *void, bytes) as *T;
+        }
+        self.cap = new_cap;
+    }
+
+    pub static inline fn shrink_to_fit (self: *vector[T]) {
+        if self.size == self.cap { return; }
+        if self.size == 0 {
+            self.deinit ();
+            return;
+        }
+        self.data = realloc (self.data as *void, self.size * sizeof (T)) as *T;
+        self.cap  = self.size;
+    }
+
+    pub static inline fn push_back (self: *vector[T], val: T) {
+        if self.size >= self.cap {
+            var next_cap: usize = self.cap * 2;
+            if next_cap < 8 { next_cap = 8; }
+            self.reserve (next_cap);
+        }
+        self.data[self.size] = val;
+        self.size += 1;
+    }
+
+    pub static inline fn pop_back (self: *vector[T]) {
+        if self.size > 0 { self.size -= 1; }
+    }
+
+    pub static inline fn at (self: *const vector[T], idx: usize) -> T { return self.data[idx]; }
+
+    pub static inline fn get_ptr (self: *vector[T], idx: usize) -> *T { return (&self.data[0]) + idx; }
+
+    pub static inline fn set (self: *vector[T], idx: usize, val: T) { self.data[idx] = val; }
+
+    pub static inline fn front (self: *const vector[T]) -> T { return self.data[0]; }
+
+    pub static inline fn back (self: *const vector[T]) -> T { return self.data[self.size - 1]; }
+
+    pub static inline fn resize (self: *vector[T], new_size: usize, fill: T) {
+        if new_size > self.cap { self.reserve (new_size); }
+        if new_size > self.size {
+            for i in self.size..new_size { self.data[i] = fill; }
+        }
+        self.size = new_size;
+    }
+
+    pub static inline fn insert (self: *vector[T], idx: usize, val: T) {
+        if self.size >= self.cap {
+            var next_cap: usize = self.cap * 2;
+            if next_cap < 8 { next_cap = 8; }
+            self.reserve (next_cap);
+        }
+        var i: usize = self.size;
+        while i > idx {
+            self.data[i] = self.data[i - 1];
+            i -= 1;
+        }
+        self.data[idx] = val;
+        self.size += 1;
+    }
+
+    pub static inline fn erase (self: *vector[T], idx: usize) {
+        if idx >= self.size { return; }
+        for i in (idx + 1)..self.size {
+            self.data[i - 1] = self.data[i];
+        }
+        self.size -= 1;
+    }
+}

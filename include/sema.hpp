@@ -55,6 +55,9 @@ class Sema {
             if (t.kind == Type::Kind::Named) {
                 const auto it = aliases_.find (t.name);
                 if (it != aliases_.end ()) return resolve_type (it->second->target, depth + 1);
+                if (!t.generic_args.empty ()) {
+                    throw SemaError ("Unknown generic type: " + t.name);
+                }
             } else if (t.kind == Type::Kind::Ptr || t.kind == Type::Kind::Slice || t.kind == Type::Kind::Array) {
                 if (t.inner) t.inner = std::make_shared<Type> (resolve_type (*t.inner, depth));
 

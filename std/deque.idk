@@ -1,0 +1,97 @@
+#once
+import "vector.idk";
+
+struct deque[T] {
+    buf: vector[T],
+    head: usize,
+    count: usize,
+
+    pub static inline fn init () -> deque[T] {
+        return .deque[T]{ buf: vector[T].init (), head: 0, count: 0 };
+    }
+
+    pub static inline fn with_capacity (capacity: usize) -> deque[T] {
+        return .deque[T]{ buf: vector[T].with_capacity (capacity), head: 0, count: 0 };
+    }
+
+    pub static inline fn allocate (self: *deque[T], capacity: usize) { self.reserve (capacity); }
+
+    pub static inline fn deinit (self: *deque[T]) {
+        self.buf.deinit ();
+        self.head  = 0;
+        self.count = 0;
+    }
+
+    pub static inline fn len (self: *const deque[T]) -> usize { return self.count; }
+
+    pub static inline fn capacity (self: *const deque[T]) -> usize { return self.buf.cap; }
+
+    pub static inline fn empty (self: *const deque[T]) -> bool { return self.count == 0; }
+
+    pub static inline fn clear (self: *deque[T]) {
+        self.head  = 0;
+        self.count = 0;
+    }
+
+    pub static inline fn reserve (self: *deque[T], new_cap: usize) {
+        if new_cap <= self.buf.cap { return; }
+        var next: vector[T] = vector[T].with_capacity (new_cap);
+        for i in 0..self.count {
+            next.data[i] = self.buf.data[(self.head + i) % self.buf.cap];
+        }
+        self.buf.deinit ();
+        self.buf  = next;
+        self.head = 0;
+    }
+
+    pub static inline fn push_back (self: *deque[T], val: T) {
+        if self.count >= self.buf.cap {
+            var next_cap: usize = self.buf.cap * 2;
+            if next_cap < 8 { next_cap = 8; }
+            self.reserve (next_cap);
+        }
+        let tail: usize = (self.head + self.count) % self.buf.cap;
+        self.buf.data[tail] = val;
+        self.count += 1;
+    }
+
+    pub static inline fn push_front (self: *deque[T], val: T) {
+        if self.count >= self.buf.cap {
+            var next_cap: usize = self.buf.cap * 2;
+            if next_cap < 8 { next_cap = 8; }
+            self.reserve (next_cap);
+        }
+        self.head                = (self.head + self.buf.cap - 1) % self.buf.cap;
+        self.buf.data[self.head] = val;
+        self.count += 1;
+    }
+
+    pub static inline fn pop_back (self: *deque[T]) {
+        if self.count > 0 { self.count -= 1; }
+    }
+
+    pub static inline fn pop_front (self: *deque[T]) {
+        if self.count > 0 {
+            self.head = (self.head + 1) % self.buf.cap;
+            self.count -= 1;
+        }
+    }
+
+    pub static inline fn at (self: *const deque[T], idx: usize) -> T {
+        return self.buf.data[(self.head + idx) % self.buf.cap];
+    }
+
+    pub static inline fn get_ptr (self: *deque[T], idx: usize) -> *T {
+        return self.buf.get_ptr ((self.head + idx) % self.buf.cap);
+    }
+
+    pub static inline fn set (self: *deque[T], idx: usize, val: T) {
+        self.buf.data[(self.head + idx) % self.buf.cap] = val;
+    }
+
+    pub static inline fn front (self: *const deque[T]) -> T { return self.buf.data[self.head]; }
+
+    pub static inline fn back (self: *const deque[T]) -> T {
+        return self.buf.data[(self.head + self.count - 1) % self.buf.cap];
+    }
+}

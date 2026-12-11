@@ -49,70 +49,61 @@ class Codegen {
                    is_ptr_to_prim (t, "i8", false);
         }
 
-        // Returns standard C header (e.g. "<stdio.h>") if `fn` matches a C99/C11 stdlib signature, else "". /// later
-        // addition
+        static bool is_any_cstr_ptr (const Type &t) { return is_cstr_ptr (t) || is_mut_cstr_ptr (t); }
+
+        static bool is_nonchar_u8_i8_ptr (const Type &t, bool require_const) {
+            return is_ptr_to_prim (t, "u8", require_const) || is_ptr_to_prim (t, "i8", require_const);
+        }
+
+        // Returns standard C header (e.g. "<stdio.h>") if `fn` is a known C99/C11 stdlib function, else "".
+        // Vararg functions check that the format-string argument is a cstr pointer; fixed-signature functions
+        // (e.g. from `import "std/math.idk";` or `std/string.idk`) auto-map to their standard C header.
         static str_ match_c_stdlib (const FnDecl &fn) {
             const auto &n = fn.name;
             const auto &p = fn.params;
             const auto &r = fn.ret_type;
 
-            // <stdlib.h>
-            if (n == "malloc" && p.size () == 1 && is_prim (p[0].type, "usize") && is_ptr_to_prim (r, "void"))
-                return "<stdlib.h>";
-            if (n == "calloc" && p.size () == 2 && is_prim (p[0].type, "usize") && is_prim (p[1].type, "usize") &&
-                is_ptr_to_prim (r, "void"))
-                return "<stdlib.h>";
-            if (n == "realloc" && p.size () == 2 && is_ptr_to_prim (p[0].type, "void") &&
-                is_prim (p[1].type, "usize") && is_ptr_to_prim (r, "void"))
-                return "<stdlib.h>";
-            if (n == "free" && p.size () == 1 && is_ptr_to_prim (p[0].type, "void") && is_prim (r, "void"))
-                return "<stdlib.h>";
-            if (n == "exit" && p.size () == 1 && is_prim (p[0].type, "i32") && is_prim (r, "void")) return "<stdlib.h>";
-            if (n == "abort" && p.empty () && is_prim (r, "void")) return "<stdlib.h>";
-            if (n == "atoi" && p.size () == 1 && is_cstr_ptr (p[0].type) && is_prim (r, "i32")) return "<stdlib.h>";
-            if (n == "abs" && p.size () == 1 && is_prim (p[0].type, "i32") && is_prim (r, "i32")) return "<stdlib.h>";
-
-            // <stdio.h>
-            if (n == "printf" && !p.empty () && is_cstr_ptr (p[0].type) && (is_prim (r, "i32") || is_prim (r, "void")))
+            // Vararg <stdio.h> functions: require first arg to be *char / *const char / *u8 / *const u8
+            if ((n == "printf" || n == "scanf") && !p.empty () && is_any_cstr_ptr (p[0].type) &&
+                (is_prim (r, "i32") || is_prim (r, "void") || is_prim (r, "int") ||
+                 (r.kind == Type::Kind::Named && r.name == "int")))
                 return "<stdio.h>";
-            if (n == "puts" && p.size () == 1 && is_cstr_ptr (p[0].type) && (is_prim (r, "i32") || is_prim (r, "void")))
+            if ((n == "sprintf" || n == "sscanf") && p.size () >= 2 && is_any_cstr_ptr (p[0].type) &&
+                is_any_cstr_ptr (p[1].type) && (is_prim (r, "i32") || is_prim (r, "void")))
                 return "<stdio.h>";
-            if (n == "putchar" && p.size () == 1 && is_prim (p[0].type, "i32") &&
+            if (n == "snprintf" && p.size () >= 3 && is_any_cstr_ptr (p[0].type) &&
+                is_prim (p[1].type, "usize") && is_any_cstr_ptr (p[2].type) &&
                 (is_prim (r, "i32") || is_prim (r, "void")))
                 return "<stdio.h>";
-            if (n == "getchar" && p.empty () && is_prim (r, "i32")) return "<stdio.h>";
-            if (n == "scanf" && !p.empty () && is_cstr_ptr (p[0].type) && (is_prim (r, "i32") || is_prim (r, "void")))
-                return "<stdio.h>";
 
-            // <string.h>
-            if ((n == "memcpy" || n == "memmove") && p.size () == 3 && is_ptr_to_prim (p[0].type, "void") &&
-                is_ptr_to_prim (p[1].type, "void", true) && is_prim (p[2].type, "usize") && is_ptr_to_prim (r, "void"))
-                return "<string.h>";
-            if (n == "memset" && p.size () == 3 && is_ptr_to_prim (p[0].type, "void") && is_prim (p[1].type, "i32") &&
-                is_prim (p[2].type, "usize") && is_ptr_to_prim (r, "void"))
-                return "<string.h>";
-            if (n == "memcmp" && p.size () == 3 && is_ptr_to_prim (p[0].type, "void", true) &&
-                is_ptr_to_prim (p[1].type, "void", true) && is_prim (p[2].type, "usize") && is_prim (r, "i32"))
-                return "<string.h>";
-            if (n == "strlen" && p.size () == 1 && is_cstr_ptr (p[0].type) && is_prim (r, "usize")) return "<string.h>";
-            if (n == "strcmp" && p.size () == 2 && is_cstr_ptr (p[0].type) && is_cstr_ptr (p[1].type) &&
-                is_prim (r, "i32"))
-                return "<string.h>";
-            if (n == "strncmp" && p.size () == 3 && is_cstr_ptr (p[0].type) && is_cstr_ptr (p[1].type) &&
-                is_prim (p[2].type, "usize") && is_prim (r, "i32"))
-                return "<string.h>";
-            if (n == "strcpy" && p.size () == 2 && is_mut_cstr_ptr (p[0].type) && is_cstr_ptr (p[1].type) &&
-                is_mut_cstr_ptr (r))
-                return "<string.h>";
+            static const std::unordered_map<str_, str_> known_c_funcs = {
+                    // <stdlib.h>
+                    {"malloc", "<stdlib.h>"},  {"calloc", "<stdlib.h>"},  {"realloc", "<stdlib.h>"},
+                    {"free", "<stdlib.h>"},    {"exit", "<stdlib.h>"},    {"abort", "<stdlib.h>"},
+                    {"atoi", "<stdlib.h>"},    {"atol", "<stdlib.h>"},    {"atof", "<stdlib.h>"},
+                    {"abs", "<stdlib.h>"},     {"labs", "<stdlib.h>"},    {"rand", "<stdlib.h>"},
+                    {"srand", "<stdlib.h>"},
+                    // <stdio.h> (non-vararg)
+                    {"puts", "<stdio.h>"},     {"putchar", "<stdio.h>"},  {"getchar", "<stdio.h>"},
+                    // <string.h>
+                    {"memcpy", "<string.h>"},  {"memmove", "<string.h>"}, {"memset", "<string.h>"},
+                    {"memcmp", "<string.h>"},  {"strlen", "<string.h>"},  {"strcmp", "<string.h>"},
+                    {"strncmp", "<string.h>"}, {"strcpy", "<string.h>"},  {"strncpy", "<string.h>"},
+                    {"strcat", "<string.h>"},  {"strncat", "<string.h>"}, {"strchr", "<string.h>"},
+                    {"strstr", "<string.h>"}, {"strdup", "<string.h>"},
+                    // <math.h>
+                    {"sqrt", "<math.h>"},      {"sqrtf", "<math.h>"},     {"sin", "<math.h>"},
+                    {"cos", "<math.h>"},       {"tan", "<math.h>"},       {"asin", "<math.h>"},
+                    {"acos", "<math.h>"},      {"atan", "<math.h>"},      {"atan2", "<math.h>"},
+                    {"pow", "<math.h>"},       {"exp", "<math.h>"},       {"log", "<math.h>"},
+                    {"log10", "<math.h>"},     {"fabs", "<math.h>"},      {"fabsf", "<math.h>"},
+                    {"floor", "<math.h>"},     {"ceil", "<math.h>"},      {"round", "<math.h>"},
+                    {"fmod", "<math.h>"},
+            };
 
-            // <math.h>
-            if ((n == "sqrt" || n == "sin" || n == "cos" || n == "fabs" || n == "floor" || n == "ceil") &&
-                p.size () == 1 && is_prim (p[0].type, "f64") && is_prim (r, "f64"))
-                return "<math.h>";
-            if (n == "pow" && p.size () == 2 && is_prim (p[0].type, "f64") && is_prim (p[1].type, "f64") &&
-                is_prim (r, "f64"))
-                return "<math.h>";
-
+            if (auto it = known_c_funcs.find (n); it != known_c_funcs.end ()) {
+                return it->second;
+            }
             return "";
         }
 
@@ -705,12 +696,14 @@ class Codegen {
                         if (const auto *lit = dynamic_cast<const LitExpr *> (arg);
                             lit && lit->kind == LitExpr::LitKind::Str) {
                             out_ << lit->val;
-                        } else {
+                        } else if (is_nonchar_u8_i8_ptr (arg->inferred_type, true)) {
                             out_ << "((const char*)(";
                             emit_expr (arg);
                             out_ << "))";
+                        } else {
+                            emit_expr (arg);
                         }
-                    } else if (is_std_call && is_mut_cstr_ptr (arg->inferred_type)) {
+                    } else if (is_std_call && is_nonchar_u8_i8_ptr (arg->inferred_type, false)) {
                         out_ << "((char*)(";
                         emit_expr (arg);
                         out_ << "))";
@@ -731,13 +724,17 @@ class Codegen {
                 out_ << "))";
             } else if (const auto *sl = dynamic_cast<const StructLitExpr *> (expr)) {
                 if (!sl->name.empty ()) { out_ << "(" << sl->name << ")"; }
-                out_ << "{ ";
-                for (size_t i = 0; i < sl->fields.size (); ++i) {
-                    if (i > 0) out_ << ", ";
-                    out_ << "." << sl->fields[i].name << " = ";
-                    emit_expr (sl->fields[i].val.get ());
+                if (sl->fields.empty ()) {
+                    out_ << "{ 0 }";
+                } else {
+                    out_ << "{ ";
+                    for (size_t i = 0; i < sl->fields.size (); ++i) {
+                        if (i > 0) out_ << ", ";
+                        out_ << "." << sl->fields[i].name << " = ";
+                        emit_expr (sl->fields[i].val.get ());
+                    }
+                    out_ << " }";
                 }
-                out_ << " }";
             } else if (const auto *al = dynamic_cast<const ArrayLitExpr *> (expr)) {
                 if (al->inferred_type.kind == Type::Kind::Array && al->inferred_type.inner) {
                     out_ << "(" << emit_type (*al->inferred_type.inner) << "[" << al->elems.size () << "])";

@@ -1,0 +1,2 @@
+*.idk linguist-language=Rust
+*.idk linguist-detectable=true

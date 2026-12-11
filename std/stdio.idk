@@ -1,0 +1,7 @@
+#once
+
+extern "C" {
+    fn puts (s: *const char) -> i32;
+    fn putchar (c: i32) -> i32;
+    fn getchar () -> i32;
+}

@@ -35,3 +35,10 @@ add_executable(idklsp src/lsp_main.cpp ${GRAMMAR_SRC}
 
 target_include_directories(idklsp PRIVATE include grammar ${ANTLR4_INCLUDE_DIRS})
 target_link_libraries(idklsp antlr4_static)
+
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX "/usr/local" CACHE PATH "Default install prefix" FORCE)
+endif()
+
+install(TARGETS idkc idkfmt idklsp RUNTIME DESTINATION bin)
+install(DIRECTORY std DESTINATION include/idk)

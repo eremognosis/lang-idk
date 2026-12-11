@@ -155,6 +155,7 @@ class IdkLspServer {
 
         try {
             Preprocessor pp;
+            pp.add_include_dir (".");
             pp.add_include_dir ("std");
             std::string source = pp.process_string (text, uri_to_path (uri));
 

@@ -18,7 +18,9 @@ int main (int argc, char *argv[]) {
     }
     try {
         Preprocessor pp;
+        pp.add_include_dir (".");
         pp.add_include_dir ("std");
+        pp.add_include_dir ("/usr/local/include/idk/std");
         std::string source = pp.process_file (argv[1]);
 
         antlr4::ANTLRInputStream input (source);

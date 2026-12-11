@@ -65,9 +65,8 @@ public:
         std::string key                = abs_path.string ();
 
         if (once_files_.count (key)) return "";
-        if (active_stack_.count (key)) {
+        if (active_stack_.count (key))
             throw std::runtime_error ("Cyclic import detected: " + key);
-        }
 
         std::ifstream in (abs_path);
         if (!in) throw std::runtime_error ("Failed to open file: " + path);

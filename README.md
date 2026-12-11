@@ -4,7 +4,7 @@ A statically typed, C-transpiled language with explicit ptr (unlike certain C li
 
 ```zig
 extern "C" {
-    fn printf(fmt: *const u8) -> i32;
+    fn printf(fmt: *const char) -> i32;
 }
 
 pub fn main() -> i32 {
@@ -20,10 +20,12 @@ pub fn main() -> i32 {
 - Structs with methods
 - Scope bound defer
 - `extern C`
+- Now includes: a formatter, LSP server
+- Now includes: a std/, with C stdlib support (mostly) and STL cosplay (vector, deque, queue, stack)
 
 ## Compiler
 - Uses ANTLR4 for `grammar/idk.g4`
-- Monomorphization (Instantiates concert verison of template/generic prior to type validation)
+- Monomorphization (Instantiates concert version of template/generic prior to type validation)
 - Semantic Analysis
 - Codegen
 
@@ -47,7 +49,7 @@ build/idk program.idk out.c # read it
 
 # you can compile (i hope you know how to)
 gcc out.c -o out
-./out  # outputs result of whateever questionable code you wrote and compiled
+./out  # outputs result of whatever questionable code you wrote and compiled
 ```
 
 ### Regenerate Parser
@@ -55,11 +57,10 @@ If you modify the grammar (please open source that) to regenerate
 ```
 antlr4 -Dlanguage=Cpp -visitor -no-listener grammar/idk.g4
 ```
-
+(side note: github will ignore files written in idk because, well, it's communist aristocratic)
 
 ## Next Steps
-- Richer diagnostics (maybe line/column error, I ain't doing column tho)
-- Minimal Standard library (thats my aim to remove duct taped C stdlib support and write a better one)
+- Extended Library to add algorithms like sort, data structures like hashmap etc.
 
 
 ## Author

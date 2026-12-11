@@ -1,0 +1,22 @@
+#once
+#import "deque.idk"
+
+struct stack[T] {
+    data: deque[T],
+
+    pub static inline fn init () -> stack[T] { return .stack[T]{ data: deque[T].init () }; }
+
+    pub static inline fn push (self: *stack[T], val: T) { self.data.push_back (val); }
+
+    pub static inline fn pop (self: *stack[T]) { self.data.pop_back (); }
+
+    pub static inline fn top (self: *stack[T]) -> T { return self.data.back (); }
+
+    pub static inline fn empty (self: *stack[T]) -> bool { return self.data.empty (); }
+
+    pub static inline fn size (self: *stack[T]) -> usize { return self.data.len (); }
+
+    pub static inline fn clear (self: *stack[T]) { self.data.clear (); }
+
+    pub static inline fn deinit (self: *stack[T]) { self.data.deinit (); }
+}

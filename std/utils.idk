@@ -1,0 +1,16 @@
+#once
+
+// given a comparator (that returns "smaller" first), it returns minimum
+static inline fn min[T, Cmp] (x: T, y: T) -> T {
+    if Cmp (x, y) { return x; }
+    return y;
+}
+
+static inline fn max[T, Cmp] (x: T, y: T) -> T {
+    if Cmp (x, y) { return y; }
+    return x;
+}
+
+static inline fn lt_prim[T] (x: T, y: T) -> bool { return x < y; }
+
+static inline fn gt_prim[T] (x: T, y: T) -> bool { return x > y; }

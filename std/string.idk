@@ -1,0 +1,16 @@
+#once
+
+extern "C" {
+    fn memcpy (dst: *void, src: *const void, n: usize) -> *void;
+    fn memmove (dst: *void, src: *const void, n: usize) -> *void;
+    fn memset (dst: *void, c: i32, n: usize) -> *void;
+    fn memcmp (a: *const void, b: *const void, n: usize) -> i32;
+    fn strlen (s: *const char) -> usize;
+    fn strcmp (a: *const char, b: *const char) -> i32;
+    fn strncmp (a: *const char, b: *const char, n: usize) -> i32;
+    fn strcpy (dst: *char, src: *const char) -> *char;
+    fn strncpy (dst: *char, src: *const char, n: usize) -> *char;
+    fn strcat (dst: *char, src: *const char) -> *char;
+    fn strchr (s: *const char, c: i32) -> *char;
+    fn strdup (s: *const char) -> *char;
+}
