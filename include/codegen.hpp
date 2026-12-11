@@ -21,6 +21,15 @@ class Codegen {
         std::vector<std::pair<str_, str_>> slice_order_;
         std::unordered_set<str_> std_headers_;
         std::unordered_set<str_> std_externs_;
+        Type current_fn_ret_ = Type::prim ("void");
+        int temp_counter_    = 0;
+
+        bool has_active_defers (size_t from_depth = 0) const {
+            for (size_t i = defer_stack_.size (); i > from_depth; --i) {
+                if (!defer_stack_[i - 1].empty ()) return true;
+            }
+            return false;
+        }
 
         static bool is_prim (const Type &t, const str_ &name) { return t.kind == Type::Kind::Prim && t.name == name; }
 
@@ -31,11 +40,13 @@ class Codegen {
         }
 
         static bool is_cstr_ptr (const Type &t) {
-            return is_ptr_to_prim (t, "u8", true) || is_ptr_to_prim (t, "i8", true);
+            return is_ptr_to_prim (t, "char", true) || is_ptr_to_prim (t, "u8", true) ||
+                   is_ptr_to_prim (t, "i8", true);
         }
 
         static bool is_mut_cstr_ptr (const Type &t) {
-            return is_ptr_to_prim (t, "u8", false) || is_ptr_to_prim (t, "i8", false);
+            return is_ptr_to_prim (t, "char", false) || is_ptr_to_prim (t, "u8", false) ||
+                   is_ptr_to_prim (t, "i8", false);
         }
 
         // Returns standard C header (e.g. "<stdio.h>") if `fn` matches a C99/C11 stdlib signature, else "". /// later
@@ -211,6 +222,7 @@ class Codegen {
         }
 
         static str_ map_prim (const str_ &name) {
+            if (name == "char") return "char";
             if (name == "i8") return "int8_t";
             if (name == "i16") return "int16_t";
             if (name == "i32") return "int32_t";
@@ -438,6 +450,7 @@ class Codegen {
     private:
         void emit_fn_def (const FnDecl &fn, const str_ &c_name) {
             if (!fn.body) return;
+            current_fn_ret_ = fn.ret_type;
             emit_fn_proto (fn, c_name);
             out_ << " ";
             emit_block (fn.body.get ());
@@ -451,7 +464,14 @@ class Codegen {
 
             for (const auto &s: blk->stmts) { emit_stmt (s.get ()); }
 
-            emit_defers_from (defer_stack_.size () - 1);
+            bool ends_with_jump = false;
+            if (!blk->stmts.empty ()) {
+                const Stmt *last = blk->stmts.back ().get ();
+                ends_with_jump = dynamic_cast<const ReturnStmt *> (last) ||
+                                 dynamic_cast<const BreakStmt *> (last) ||
+                                 dynamic_cast<const ContinueStmt *> (last);
+            }
+            if (!ends_with_jump) emit_defers_from (defer_stack_.size () - 1);
             defer_stack_.pop_back ();
             --indent_;
             emit_indent ();
@@ -492,14 +512,29 @@ class Codegen {
                 emit_expr (a->rhs.get ());
                 out_ << ";\n";
             } else if (const auto *r = dynamic_cast<const ReturnStmt *> (stmt)) {
-                emit_defers_from (0);
-                emit_indent ();
-                out_ << "return";
-                if (r->val) {
-                    out_ << " ";
+                if (r->val && has_active_defers (0)) {
+                    str_ tmp = "_idk_ret_" + std::to_string (temp_counter_++);
+                    emit_indent ();
+                    if (current_fn_ret_.kind == Type::Kind::Ptr) {
+                        out_ << emit_type (current_fn_ret_) << " const " << tmp << " = ";
+                    } else {
+                        out_ << "const " << emit_type (current_fn_ret_, tmp) << " = ";
+                    }
                     emit_expr (r->val.get ());
+                    out_ << ";\n";
+                    emit_defers_from (0);
+                    emit_indent ();
+                    out_ << "return " << tmp << ";\n";
+                } else {
+                    emit_defers_from (0);
+                    emit_indent ();
+                    out_ << "return";
+                    if (r->val) {
+                        out_ << " ";
+                        emit_expr (r->val.get ());
+                    }
+                    out_ << ";\n";
                 }
-                out_ << ";\n";
             } else if (const auto *i = dynamic_cast<const IfStmt *> (stmt)) {
                 emit_indent ();
                 out_ << "if (";
@@ -577,8 +612,16 @@ class Codegen {
                 } else if (lit->kind == LitExpr::LitKind::Str) {
                     out_ << "(uint8_t const*)" << lit->val;
                 } else if (lit->kind == LitExpr::LitKind::Int || lit->kind == LitExpr::LitKind::Float) {
+                    str_ cleaned;
+                    cleaned.reserve (lit->val.size ());
                     for (char ch: lit->val) {
-                        if (ch != '_') out_ << ch;
+                        if (ch != '_') cleaned.push_back (ch);
+                    }
+                    if (lit->kind == LitExpr::LitKind::Int && cleaned.size () >= 2 && cleaned[0] == '0' &&
+                        (cleaned[1] == 'o' || cleaned[1] == 'O')) {
+                        out_ << '0' << cleaned.substr (2);
+                    } else {
+                        out_ << cleaned;
                     }
                 } else {
                     out_ << lit->val;
@@ -621,7 +664,7 @@ class Codegen {
                             }
                             if (method) {
                                 out_ << base_t.name << "_" << fld->field << "(";
-                                bool is_static_call = false;
+                                bool is_static_call = method->params.empty () || method->params[0].name != "self";
                                 if (const auto *base_id = dynamic_cast<const IdentExpr *> (fld->base.get ())) {
                                     if (struct_map_.count (base_id->name)) is_static_call = true;
                                 }

@@ -76,6 +76,10 @@ class Monomorphizer {
                         str_ mangled = instantiate_struct (t.name, t.generic_args);
                         return Type::named (mangled);
                     }
+                    if (fn_templates_.count (t.name)) {
+                        str_ mangled = instantiate_fn (t.name, t.generic_args);
+                        return Type::named (mangled);
+                    }
                 }
                 return t;
             }
@@ -277,7 +281,14 @@ class Monomorphizer {
                     idx->index  = std::move (index);
                     return idx;
                 }
-                auto n          = std::make_unique<IdentExpr> ();
+                auto n = std::make_unique<IdentExpr> ();
+                if (args.empty ()) {
+                    if (auto sit = subst.find (id->name);
+                        sit != subst.end () && sit->second.kind == Type::Kind::Named) {
+                        n->name = sit->second.name;
+                        return n;
+                    }
+                }
                 n->name         = id->name;
                 n->generic_args = std::move (args);
                 return n;

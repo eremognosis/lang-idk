@@ -95,6 +95,7 @@ struct FieldExpr : Expr {
 struct FieldInit {
         str_ name;
         ExPtr val;
+        size_t line = 0;
 };
 struct StructLitExpr : Expr {
         str_ name;
@@ -103,6 +104,7 @@ struct StructLitExpr : Expr {
 };
 
 struct Stmt {
+        size_t line = 0;
         virtual ~Stmt () = default;
 };
 using SPtr = std::unique_ptr<Stmt>;
@@ -118,6 +120,7 @@ struct VarStmt : Stmt {
 };
 struct ReturnStmt : Stmt {
         ExPtr val;
+        size_t line = 0;
 };
 struct AssignStmt : Stmt {
         ExPtr lhs;
@@ -174,6 +177,7 @@ struct FnDecl {
         std::vector<str_> generic_params;
         bool is_static = false;
         bool is_inline = false;
+        size_t line    = 0;
 };
 
 struct StructDecl {
@@ -182,11 +186,13 @@ struct StructDecl {
         std::vector<Field> fields;
         std::vector<FnDecl> methods;
         std::vector<str_> generic_params;
+        size_t line = 0;
 };
 
 struct EnumVariant {
         str_ name;
         ExPtr val;
+        size_t line = 0;
 };
 
 struct EnumDecl {
@@ -195,6 +201,7 @@ struct EnumDecl {
         Type underlying_type     = Type::prim ("i32");
         bool has_underlying_type = false;
         std::vector<EnumVariant> variants;
+        size_t line = 0;
 };
 
 struct TypeAlias {
@@ -202,11 +209,13 @@ struct TypeAlias {
         str_ name;
         std::vector<str_> generic_params;
         Type target;
+        size_t line = 0;
 };
 
 struct ExternBlock {
         str_ abi;
         std::vector<FnDecl> funcs;
+        size_t line = 0;
 };
 
 struct ConstDecl {
@@ -214,6 +223,7 @@ struct ConstDecl {
         str_ name;
         Type type;
         ExPtr val;
+        size_t line = 0;
 };
 
 struct Program {

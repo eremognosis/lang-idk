@@ -100,7 +100,7 @@ typeList
 primType
     : I8 | I16 | I32 | I64 | ISIZE
     | U8 | U16 | U32 | U64 | USIZE
-    | F32 | F64 | BOOL | VOID
+    | F32 | F64 | BOOL | VOID | CHAR
     ;
 
 // --- Statements ---
@@ -253,6 +253,7 @@ F32      : 'f32' ;
 F64      : 'f64' ;
 BOOL     : 'bool' ;
 VOID     : 'void' ;
+CHAR     : 'char' ;
 
 // Multi-char Operators & Punctuation (Must precede single-char tokens)
 ARROW    : '->' ;
@@ -325,7 +326,7 @@ IDENT
     : [a-zA-Z_][a-zA-Z0-9_]*
     ;
 
-// Whitespace & Comments (Skipped)
-LINE_COMMENT  : '//' ~[\r\n]* -> skip ;
-BLOCK_COMMENT : '/*' .*? '*/' -> skip ;
+// Whitespace (Skipped) & Comments (Hidden channel for formatter)
+LINE_COMMENT  : '//' ~[\r\n]* -> channel(HIDDEN) ;
+BLOCK_COMMENT : '/*' .*? '*/' -> channel(HIDDEN) ;
 WS            : [ \t\r\n]+ -> skip ;

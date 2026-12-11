@@ -8,8 +8,30 @@ file(GLOB GRAMMAR_SRC "grammar/*.cpp")
 add_executable(idkc src/main.cpp ${GRAMMAR_SRC}
         include/idk.hpp
         include/ast.hpp
+        include/monomorph.hpp
+        include/preproc.hpp
         include/sema.hpp
         include/codegen.hpp)
 
 target_include_directories(idkc PRIVATE include grammar ${ANTLR4_INCLUDE_DIRS})
 target_link_libraries(idkc antlr4_static)
+
+add_executable(idkfmt src/fmt_main.cpp ${GRAMMAR_SRC}
+        include/idk.hpp
+        include/ast.hpp
+        include/fmt.hpp)
+
+target_include_directories(idkfmt PRIVATE include grammar ${ANTLR4_INCLUDE_DIRS})
+target_link_libraries(idkfmt antlr4_static)
+
+add_executable(idklsp src/lsp_main.cpp ${GRAMMAR_SRC}
+        include/idk.hpp
+        include/ast.hpp
+        include/monomorph.hpp
+        include/preproc.hpp
+        include/sema.hpp
+        include/json.hpp
+        include/lsp.hpp)
+
+target_include_directories(idklsp PRIVATE include grammar ${ANTLR4_INCLUDE_DIRS})
+target_link_libraries(idklsp antlr4_static)

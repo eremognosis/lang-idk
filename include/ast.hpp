@@ -14,7 +14,15 @@
 class AstBuilder : public idkBaseVisitor {
         ExPtr to_expr (antlr4::tree::ParseTree *ctx) { return ExPtr (std::any_cast<Expr *> (visit (ctx))); }
 
-        SPtr to_stmt (antlr4::tree::ParseTree *ctx) { return SPtr (std::any_cast<Stmt *> (visit (ctx))); }
+        SPtr to_stmt (antlr4::tree::ParseTree *ctx) {
+            SPtr s (std::any_cast<Stmt *> (visit (ctx)));
+            if (s) {
+                if (auto *prc = dynamic_cast<antlr4::ParserRuleContext *> (ctx)) {
+                    if (prc->getStart ()) s->line = prc->getStart ()->getLine ();
+                }
+            }
+            return s;
+        }
 
         Type to_type (idkParser::TypeContext *ctx) { return std::any_cast<Type> (visit (ctx)); }
 
@@ -61,6 +69,7 @@ class AstBuilder : public idkBaseVisitor {
                 if (q->INLINE ()) fn.is_inline = true;
             }
             fn.body = build_block (ctx->block ());
+            if (ctx->getStart ()) fn.line = ctx->getStart ()->getLine ();
             return fn;
         }
 
@@ -70,6 +79,7 @@ class AstBuilder : public idkBaseVisitor {
             c.name   = ctx->IDENT ()->getText ();
             c.type   = to_type (ctx->type ());
             c.val    = to_expr (ctx->expr ());
+            if (ctx->getStart ()) c.line = ctx->getStart ()->getLine ();
             return c;
         }
 
@@ -84,6 +94,7 @@ class AstBuilder : public idkBaseVisitor {
                 else if (m->fnDecl ())
                     s.methods.push_back (build_fn_decl (m->fnDecl (), m->PUB ())),
                             s.methods.back ().parent_struct = s.name;
+            if (ctx->getStart ()) s.line = ctx->getStart ()->getLine ();
             return s;
         }
 
@@ -95,6 +106,7 @@ class AstBuilder : public idkBaseVisitor {
             if (e.has_underlying_type) e.underlying_type = Type::prim (ctx->primType ()->getText ());
             for (auto *x: ctx->enumVariant ())
                 e.variants.emplace_back (x->IDENT ()->getText (), x->expr () ? to_expr (x->expr ()) : nullptr);
+            if (ctx->getStart ()) e.line = ctx->getStart ()->getLine ();
             return e;
         }
 
@@ -104,6 +116,7 @@ class AstBuilder : public idkBaseVisitor {
             t.is_pub         = is_pub;
             t.generic_params = build_generic_params (ctx->genericParams ());
             t.target         = to_type (ctx->type ());
+            if (ctx->getStart ()) t.line = ctx->getStart ()->getLine ();
             return t;
         }
 
@@ -111,6 +124,7 @@ class AstBuilder : public idkBaseVisitor {
             ExternBlock ext;
             ext.abi = ctx->STR_LIT ()->getText ();
             for (auto *sig: ctx->fnSig ()) ext.funcs.push_back (build_fn_sig (sig, false));
+            if (ctx->getStart ()) ext.line = ctx->getStart ()->getLine ();
             return ext;
         }
         // dil ko khush rakhne ko 'Ghalib' ye khayal acha hai

@@ -125,26 +125,26 @@ class Sema {
                 }
             }
 
+            // Resolve all function signatures before analyzing any bodies (supports forward calls)
+            for (auto &f: prog.funcs) {
+                for (auto &p: f.params) p.type = resolve_type (p.type);
+                f.ret_type = resolve_type (f.ret_type);
+            }
+
             for (auto &f: prog.funcs) analyze_fn (f);
             for (auto &s: prog.structs) {
-                for (auto &m: s.methods) analyze_fn (m, &s);
+                for (auto &m: s.methods) analyze_fn (m);
             }
         }
 
     private:
-        void analyze_fn (FnDecl &fn, const StructDecl *owner = nullptr) {
-            for (auto &p: fn.params) p.type = resolve_type (p.type);
-            fn.ret_type       = resolve_type (fn.ret_type);
+        void analyze_fn (FnDecl &fn) {
             current_ret_type_ = fn.ret_type;
 
             if (!fn.body) return;
 
             push_scope ();
-            if (owner)
-                // allow `self` if method takes it explicitly or implicitly
-                for (const auto &p: fn.params) declare_var (p.name, p.type, false);
-            else
-                for (const auto &p: fn.params) declare_var (p.name, p.type, false);
+            for (const auto &p: fn.params) declare_var (p.name, p.type, false);
 
             for (auto &stmt: fn.body->stmts) analyze_stmt (stmt.get ());
 
@@ -158,7 +158,7 @@ class Sema {
         }
 
         static int int_rank (const str_ &name) {
-            if (name == "i8" || name == "u8") return 1;
+            if (name == "i8" || name == "u8" || name == "char") return 1;
             if (name == "i16" || name == "u16") return 2;
             if (name == "i32" || name == "u32") return 3;
             if (name == "i64" || name == "u64" || name == "isize" || name == "usize") return 4;
@@ -265,7 +265,7 @@ class Sema {
                         lit->inferred_type = Type::ptr (Type::prim ("u8"), true);
                         break;
                     case LitExpr::LitKind::Char:
-                        lit->inferred_type = Type::prim ("u8");
+                        lit->inferred_type = Type::prim ("char");
                         break;
                     case LitExpr::LitKind::Bool:
                         lit->inferred_type = Type::prim ("bool");
@@ -288,6 +288,8 @@ class Sema {
                     id->inferred_type = Type::fn_ptr (std::move (ptypes), fn->second->ret_type);
                 } else if (enums_.count (id->name) || structs_.count (id->name))
                     id->inferred_type = Type::named (id->name);
+                else if (aliases_.count (id->name))
+                    id->inferred_type = resolve_type (Type::named (id->name));
                 else
                     throw SemaError ("Undefined identifier: " + id->name);
                 return id->inferred_type;
@@ -387,7 +389,13 @@ class Sema {
 
             if (auto *sl = dynamic_cast<StructLitExpr *> (expr)) {
                 for (auto &f: sl->fields) analyze_expr (f.val.get ());
-                sl->inferred_type = sl->name.empty () ? Type::prim ("void") : Type::named (sl->name);
+                if (sl->name.empty ()) {
+                    sl->inferred_type = Type::prim ("void");
+                } else {
+                    Type resolved = resolve_type (Type::named (sl->name));
+                    if (resolved.kind == Type::Kind::Named) sl->name = resolved.name;
+                    sl->inferred_type = resolved;
+                }
                 return sl->inferred_type;
             }
 
