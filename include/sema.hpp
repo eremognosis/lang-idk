@@ -265,7 +265,7 @@ class Sema {
                         lit->inferred_type = Type::prim ("f64");
                         break;
                     case LitExpr::LitKind::Str:
-                        lit->inferred_type = Type::ptr (Type::prim ("u8"), true);
+                        lit->inferred_type = Type::ptr (Type::prim ("char"), true);
                         break;
                     case LitExpr::LitKind::Char:
                         lit->inferred_type = Type::prim ("char");

@@ -129,6 +129,7 @@ class Monomorphizer {
 
 
             for (const auto &m: tmpl.methods) {
+                if (!m.generic_params.empty ()) continue;
                 FnDecl cm;
                 cm.is_pub        = m.is_pub;
                 cm.is_static     = m.is_static;

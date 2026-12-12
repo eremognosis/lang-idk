@@ -1,0 +1,58 @@
+#once
+#import "string.idk"
+
+// Fast 64-bit mixer (rapidhash / wyhash-inspired, portable C11 without uint128)
+static inline fn rapid_mix (a: u64, b: u64) -> u64 {
+    let x: u64 = a ^ 0xa0761d6478bd642f;
+    let y: u64 = b ^ 0xe7037ed1a0b428db;
+    let xl: u64 = x & 0xffffffff;
+    let xh: u64 = x >> 32;
+    let yl: u64 = y & 0xffffffff;
+    let yh: u64 = y >> 32;
+    let lo: u64 = xl * yl;
+    let mid: u64 = xl * yh + xh * yl;
+    let hi: u64 = xh * yh + (mid >> 32);
+    let r: u64 = lo ^ mid << 32 ^ hi;
+    return r;
+}
+
+static inline fn hash_u64 (k: u64) -> u64 {
+    var x: u64 = rapid_mix (k, 0x9e3779b97f4a7c15);
+    x = (x ^ x >> 30) * 0xbf58476d1ce4e5b9;
+    x = (x ^ x >> 27) * 0x94d049bb133111eb;
+    return x ^ x >> 31;
+}
+
+static inline fn hash_i32 (k: i32) -> u64 { return hash_u64 (k as u32 as u64); }
+
+static inline fn hash_usize (k: usize) -> u64 { return hash_u64 (k as u64); }
+
+static inline fn hash_bytes (data: *const u8, len: usize) -> u64 {
+    var h: u64 = 0x9e3779b97f4a7c15 ^ len as u64;
+    var i: usize = 0;
+    while i + 8 <= len {
+        var w: u64 = 0;
+        for b in 0..8 { w |= data[i + b] as u64 << (b * 8) as u64; }
+        h = rapid_mix (h ^ w, 0xbf58476d1ce4e5b9);
+        i += 8;
+    }
+    var tail: u64 = 0;
+    var sh: u64 = 0;
+    while i < len {
+        tail |= data[i] as u64 << sh;
+        sh += 8;
+        i += 1;
+    }
+    if tail != 0 { h = rapid_mix (h ^ tail, 0x94d049bb133111eb); }
+    return hash_u64 (h);
+}
+
+static inline fn hash_cstr (s: *const char) -> u64 { return hash_bytes (s as *const u8, strlen (s)); }
+
+static inline fn eq_prim[T] (a: T, b: T) -> bool { return a == b; }
+
+static inline fn eq_cstr (a: *const char, b: *const char) -> bool {
+    if a == b { return true; }
+    if !a || !b { return false; }
+    return strcmp (a, b) == 0;
+}

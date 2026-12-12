@@ -1,0 +1,47 @@
+#once
+#import "stdlib.idk"
+#import "utils.idk"
+
+// only prim (u/i 8/16/32/64). you should not use DSU with string i swear
+// union by rank
+// requires to be having "=="
+// unlike some barbaric language we dont overload op
+// so if u pass ptr it compares ptr
+// source: folklore
+struct DSU[T] {
+    parent: *T,
+    size: usize,
+    rank: *u8,
+
+    pub static inline fn init (sz: usize) -> DSU[T] {
+        var x: DSU[T] = .DSU[T]{ parent: malloc (sz * sizeof (T)), size: sz, rank: calloc (sz, 1) };
+        for i in 0..sz { x.parent[i] = i; }
+        return x;
+    }
+
+    pub static inline fn deinit (self: *DSU[T]) {
+        if self.parent { free (self.parent); }
+        if self.rank { free (self.rank); }
+        self.size = 0;
+    }
+
+    pub static inline fn find (self: *DSU[T], x: T) -> T {
+        var root: T = x;
+        while root != self.parent[root] { root = self.parent[root]; }
+        while root != x {
+            var nr: T = self.parent[x];
+            self.parent[x] = root;
+            x = nr;
+        }
+        return root;
+    }
+
+    pub static inline fn join (self: *DSU[T], x: T, y: T) -> bool {
+        var rx: T = self.find (x);
+        var ry: T = self.find (y);
+        if rx == ry { return false; }
+        if self.rank[rx] < self.rank[ry] { swap[T] (&rx, &ry); }
+        self.parent[ry] = rx;
+        if self.rank[rx] == self.rank[ry] { self.rank[rx] += 1; }
+    }
+}

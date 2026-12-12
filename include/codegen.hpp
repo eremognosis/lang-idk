@@ -601,7 +601,7 @@ class Codegen {
                 if (lit->kind == LitExpr::LitKind::Null) {
                     out_ << "NULL";
                 } else if (lit->kind == LitExpr::LitKind::Str) {
-                    out_ << "(uint8_t const*)" << lit->val;
+                    out_ << lit->val;
                 } else if (lit->kind == LitExpr::LitKind::Int || lit->kind == LitExpr::LitKind::Float) {
                     str_ cleaned;
                     cleaned.reserve (lit->val.size ());

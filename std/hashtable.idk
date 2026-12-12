@@ -1,0 +1,151 @@
+#once
+#import "stdlib.idk"
+#import "hash.idk"
+
+struct ht_slot[K, V] {
+    key: K,
+    val: V,
+    psl: u32,
+}
+
+// Robin Hood open-addressing hash table with Probe Sequence Length (PSL)
+// and tombstone-free backward-shift deletion.
+// Hash: fn(K) -> u64, Eq: fn(K, K) -> bool
+struct hashtable[K, V, Hash, Eq] {
+    slots: *ht_slot[K, V],
+    size: usize,
+    cap: usize,
+
+    pub static inline fn init () -> hashtable[K, V, Hash, Eq] {
+        return .hashtable[K, V, Hash, Eq]{ slots: null, size: 0, cap: 0 };
+    }
+
+    pub static inline fn with_capacity (capacity: usize) -> hashtable[K, V, Hash, Eq] {
+        var ht: hashtable[K, V, Hash, Eq] = hashtable[K, V, Hash, Eq].init ();
+        ht.reserve (capacity);
+        return ht;
+    }
+
+    pub static inline fn deinit (self: *hashtable[K, V, Hash, Eq]) {
+        if self.slots != null {
+            free (self.slots as *void);
+            self.slots = null;
+        }
+        self.size = 0;
+        self.cap = 0;
+    }
+
+    pub static inline fn len (self: *const hashtable[K, V, Hash, Eq]) -> usize { return self.size; }
+
+    pub static inline fn capacity (self: *const hashtable[K, V, Hash, Eq]) -> usize { return self.cap; }
+
+    pub static inline fn empty (self: *const hashtable[K, V, Hash, Eq]) -> bool { return self.size == 0; }
+
+    pub static inline fn clear (self: *hashtable[K, V, Hash, Eq]) {
+        if self.slots != null {
+            for i in 0..self.cap { self.slots[i].psl = 0; }
+        }
+        self.size = 0;
+    }
+
+    static inline fn insert_raw (slots: *ht_slot[K, V], cap: usize, key: K, val: V) -> bool {
+        let mask: usize = cap - 1;
+        var idx: usize = Hash (key) as usize & mask;
+        var cur_psl: u32 = 1;
+        var cur_key: K = key;
+        var cur_val: V = val;
+        while true {
+            if slots[idx].psl == 0 {
+                slots[idx].key = cur_key;
+                slots[idx].val = cur_val;
+                slots[idx].psl = cur_psl;
+                return true;
+            }
+            if Eq (slots[idx].key, cur_key) {
+                slots[idx].val = cur_val;
+                return false;
+            }
+            if slots[idx].psl < cur_psl {
+                let tk: K = slots[idx].key;
+                let tv: V = slots[idx].val;
+                let tp: u32 = slots[idx].psl;
+                slots[idx].key = cur_key;
+                slots[idx].val = cur_val;
+                slots[idx].psl = cur_psl;
+                cur_key = tk;
+                cur_val = tv;
+                cur_psl = tp;
+            }
+            idx = idx + 1 & mask;
+            cur_psl += 1;
+        }
+        return false;
+    }
+
+    pub static inline fn reserve (self: *hashtable[K, V, Hash, Eq], min_cap: usize) {
+        var new_cap: usize = 16;
+        while new_cap < min_cap { new_cap <<= 1; }
+        if new_cap <= self.cap { return; }
+        let new_slots: *ht_slot[K, V] = calloc (new_cap, sizeof (ht_slot[K, V])) as *ht_slot[K, V];
+        if self.slots != null {
+            for i in 0..self.cap {
+                if self.slots[i].psl > 0 {
+                    hashtable[K, V, Hash, Eq].insert_raw (new_slots, new_cap, self.slots[i].key, self.slots[i].val);
+                }
+            }
+            free (self.slots as *void);
+        }
+        self.slots = new_slots;
+        self.cap = new_cap;
+    }
+
+    pub static inline fn put (self: *hashtable[K, V, Hash, Eq], key: K, val: V) {
+        if self.cap == 0 || (self.size + 1) * 4 > self.cap * 3 {
+            var next_cap: usize = self.cap * 2;
+            if next_cap < 16 { next_cap = 16; }
+            self.reserve (next_cap);
+        }
+        if hashtable[K, V, Hash, Eq].insert_raw (self.slots, self.cap, key, val) { self.size += 1; }
+    }
+
+    pub static inline fn get_ptr (self: *const hashtable[K, V, Hash, Eq], key: K) -> *V {
+        if self.cap == 0 || self.size == 0 { return null; }
+        let mask: usize = self.cap - 1;
+        var idx: usize = Hash (key) as usize & mask;
+        var cur_psl: u32 = 1;
+        while true {
+            let s_psl: u32 = self.slots[idx].psl;
+            if s_psl == 0 || s_psl < cur_psl { return null; }
+            if Eq (self.slots[idx].key, key) { return &self.slots[idx].val; }
+            idx = idx + 1 & mask;
+            cur_psl += 1;
+        }
+        return null;
+    }
+
+    pub static inline fn contains (self: *const hashtable[K, V, Hash, Eq], key: K) -> bool { return self.get_ptr (key) != null; }
+
+    pub static inline fn erase (self: *hashtable[K, V, Hash, Eq], key: K) -> bool {
+        if self.cap == 0 || self.size == 0 { return false; }
+        let mask: usize = self.cap - 1;
+        var idx: usize = Hash (key) as usize & mask;
+        var cur_psl: u32 = 1;
+        while true {
+            let s_psl: u32 = self.slots[idx].psl;
+            if s_psl == 0 || s_psl < cur_psl { return false; }
+            if Eq (self.slots[idx].key, key) { break; }
+            idx = idx + 1 & mask;
+            cur_psl += 1;
+        }
+        var next: usize = idx + 1 & mask;
+        while self.slots[next].psl > 1 {
+            self.slots[idx] = self.slots[next];
+            self.slots[idx].psl -= 1;
+            idx = next;
+            next = idx + 1 & mask;
+        }
+        self.slots[idx].psl = 0;
+        self.size -= 1;
+        return true;
+    }
+}

@@ -2,3 +2,6 @@ cmake-build-debug
 /build
 /.idea
 /example
+/Doxyfile
+/html
+/latex

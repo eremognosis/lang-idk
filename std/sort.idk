@@ -1,0 +1,140 @@
+#once
+#import "utils.idk"
+#import "stdlib.idk"
+
+static inline fn heap_adjust[T, Cmp] (arr: *T, n: usize, root: usize) {
+    var i: usize = root;
+    var k: usize = i;
+    var tmp: T = arr[i];
+    while true {
+        k = (k << 1) + 1;
+        if k >= n { break; }
+        if k != n - 1 && Cmp (arr[k], arr[k + 1]) { k += 1; }
+        if Cmp (arr[k], tmp) { break; }
+        arr[i] = arr[k];
+        i = k;
+    }
+    arr[i] = tmp;
+}
+
+static inline fn heap_make[T, Cmp] (arr: *T, n: usize) {
+    var i: usize = (n >> 1) - 1;
+    while i != -1 as usize {
+        heap_adjust[T, Cmp] (arr, n, i);
+        i -= 1;
+    }
+}
+
+static inline fn heapsort[T, Cmp] (arr: *T, n: usize) {
+    if n < 2 { return; }
+    heap_make[T, Cmp] (arr, n);
+    var i: usize = n - 1;
+    while i > 0 {
+        var tmp: T = arr[0];
+        arr[0] = arr[i];
+        arr[i] = tmp;
+        heap_adjust[T, Cmp] (arr, i, 0);
+        i -= 1;
+    }
+}
+
+static inline fn partition[T, Cmp] (arr: *T, n: usize) -> usize {
+    var i: usize = rand () % n;
+    var pvt: T = arr[i];
+    i = -1;
+    var j: usize = n;
+    while true {
+        i += 1;
+        while Cmp (arr[i], pvt) { i += 1; }
+        j -= 1;
+        while Cmp (pvt, arr[j]) { j -= 1; }
+        if i >= j { break; }
+        swap[T] (arr + i, arr + j);
+    }
+    return j;
+}
+
+static inline fn insertion_sort[T, Cmp] (arr: *T, n: usize) {
+    var i: usize = 1;
+    while i < n {
+        var key: T = arr[i];
+        var j: usize = i;
+        while j > 0 && Cmp (key, arr[j - 1]) {
+            arr[j] = arr[j - 1];
+            j -= 1;
+        }
+        arr[j] = key;
+        i += 1;
+    }
+}
+
+static inline fn budgeted_insert_sort[T, Cmp] (arr: *T, n: usize, budget: usize) -> bool {
+    if n <= 1 { return true; }
+    var moves: usize = 0;
+    for i in 1..n {
+        var key: T = arr[i];
+        var j: usize = i;
+        while j > 0 && Cmp (key, arr[j - 1]) {
+            arr[j] = arr[j - 1];
+            j -= 1;
+            moves += 1;
+            if moves > budget {
+                arr[j] = key;
+                return false;
+            }
+        }
+        arr[j] = key;
+    }
+    return true;
+}
+
+static inline fn log2limit (n: usize) -> usize {
+    var lim: usize = 0;
+    var x: usize = 0;
+    while x > 1 {
+        x >>= 1;
+        lim += 1;
+    }
+    return lim << 1;
+}
+
+static inline fn intro_loop[T, Cmp] (arr: *T, n: usize, depth_limit: usize, bad_streak: usize) {
+    var cur_arr: *T = arr;
+    var cur_n: usize = n;
+    var depth: usize = depth_limit;
+    var streak: usize = bad_streak;
+    while cur_n > 24 {
+        if depth == 0 {
+            heapsort[T, Cmp] (cur_arr, cur_n);
+            return;
+        }
+        depth -= 1;
+        if streak >= 2 {
+            if budgeted_insert_sort[T, Cmp] (cur_arr, cur_n, 17) { return; }
+            streak = 0;
+        }
+        var p: usize = partition[T, Cmp] (cur_arr, cur_n);
+        var left_n: usize = p + 1;
+        var right_n: usize = cur_n - left_n;
+        if left_n < cur_n >> 3 || right_n < cur_n >> 3 {
+            streak += 1;
+        } else {
+            streak = 0;
+        }
+        if left_n < right_n {
+            intro_loop[T, Cmp] (cur_arr, left_n, depth, streak);
+            cur_arr = cur_arr + left_n;
+            cur_n = right_n;
+        } else {
+            intro_loop[T, Cmp] (cur_arr + left_n, right_n, depth, streak);
+            cur_n = left_n;
+        }
+    }
+    if cur_n > 1 { insertion_sort[T, Cmp] (cur_arr, cur_n); }
+}
+
+static inline fn sort[T, Cmp] (arr: *T, n: usize) {
+    if n < 2 { return; }
+    if budgeted_insert_sort[T, Cmp] (arr, n, 13) { return; }
+    intro_loop[T, Cmp] (arr, n, log2limit (n), 0);
+}

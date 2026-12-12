@@ -1,0 +1,87 @@
+#once
+#import "vector.idk"
+#import "utils.idk"
+#import "stdlib.idk"
+
+
+// Cmp (parent, child) == true when parent has higher priority than child use lt
+// for min heap unlike cpp one which i never understood (why greater is min)
+struct priority_queue[T, Cmp] {
+    data: vector[T],
+
+    pub static inline fn init () -> priority_queue[T, Cmp] { return .priority_queue[T, Cmp]{ data: vector[T].init () }; }
+
+    pub static inline fn with_capacity (capacity: usize) -> priority_queue[T, Cmp] {
+        return .priority_queue[T, Cmp]{ data: vector[T].with_capacity (capacity) };
+    }
+
+    pub static inline fn from_arr (arr: *T, n: usize) -> priority_queue[T, Cmp] {
+        var pq: priority_queue[T, Cmp] = priority_queue[T, Cmp].with_capacity (n);
+        if n == 0 { return pq; }
+        memcpy (pq.data.data as *void, arr as *const void, n * sizeof (T));
+        pq.data.size = n;
+        if n >= 2 {
+            var i: usize = (n >> 1) - 1;
+            while i != -1 as usize {
+                pq.sift_down (i);
+                i -= 1;
+            }
+        }
+        return pq;
+    }
+
+    pub static inline fn deinit (self: *priority_queue[T, Cmp]) { self.data.deinit (); }
+
+    pub static inline fn empty (self: *const priority_queue[T, Cmp]) -> bool { return self.data.empty (); }
+
+    pub static inline fn size (self: *const priority_queue[T, Cmp]) -> usize { return self.data.len (); }
+
+    pub static inline fn clear (self: *priority_queue[T, Cmp]) { self.data.clear (); }
+
+    pub static inline fn top (self: *const priority_queue[T, Cmp]) -> T { return self.data.front (); }
+
+    static inline fn sift_up (self: *priority_queue[T, Cmp], idx: usize) {
+        var i: usize = idx;
+        let val: T = self.data.data[i];
+        while i > 0 {
+            let p: usize = i - 1 >> 1;
+            if Cmp (self.data.data[p], val) { break; }
+            self.data.data[i] = self.data.data[p];
+            i = p;
+        }
+        self.data.data[i] = val;
+    }
+
+    static inline fn sift_down (self: *priority_queue[T, Cmp], idx: usize) {
+        let n: usize = self.data.len ();
+        var i: usize = idx;
+        let val: T = self.data.data[i];
+        while true {
+            var best: usize = (i << 1) + 1;
+            if best >= n { break; }
+            let right: usize = best + 1;
+            if right < n && Cmp (self.data.data[right], self.data.data[best]) { best = right; }
+            if Cmp (val, self.data.data[best]) { break; }
+            self.data.data[i] = self.data.data[best];
+            i = best;
+        }
+        self.data.data[i] = val;
+    }
+
+    pub static inline fn push (self: *priority_queue[T, Cmp], val: T) {
+        self.data.push_back (val);
+        self.sift_up (self.data.len () - 1);
+    }
+
+    pub static inline fn pop (self: *priority_queue[T, Cmp]) {
+        let n: usize = self.data.len ();
+        if n == 0 { return; }
+        if n == 1 {
+            self.data.pop_back ();
+            return;
+        }
+        self.data.data[0] = self.data.data[n - 1];
+        self.data.pop_back ();
+        self.sift_down (0);
+    }
+}

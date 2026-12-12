@@ -1,15 +1,14 @@
 #once
 import "stdlib.idk";
 import "string.idk";
+import "sort.idk"
 
 struct vector[T] {
     data: *T,
     size: usize,
     cap: usize,
 
-    pub static inline fn init () -> vector[T] {
-        return .vector[T]{ data: null, size: 0, cap: 0 };
-    }
+    pub static inline fn init () -> vector[T] { return .vector[T]{ data: null, size: 0, cap: 0 }; }
 
     pub static inline fn with_capacity (capacity: usize) -> vector[T] {
         var v: vector[T] = .vector[T]{ data: null, size: 0, cap: 0 };
@@ -17,9 +16,7 @@ struct vector[T] {
         return v;
     }
 
-    pub static inline fn allocate (self: *vector[T], capacity: usize) {
-        self.reserve (capacity);
-    }
+    pub static inline fn allocate (self: *vector[T], capacity: usize) { self.reserve (capacity); }
 
     pub static inline fn deinit (self: *vector[T]) {
         if self.data != null {
@@ -27,7 +24,7 @@ struct vector[T] {
             self.data = null;
         }
         self.size = 0;
-        self.cap  = 0;
+        self.cap = 0;
     }
 
     pub static inline fn len (self: *const vector[T]) -> usize { return self.size; }
@@ -56,7 +53,7 @@ struct vector[T] {
             return;
         }
         self.data = realloc (self.data as *void, self.size * sizeof (T)) as *T;
-        self.cap  = self.size;
+        self.cap = self.size;
     }
 
     pub static inline fn push_back (self: *vector[T], val: T) {
@@ -75,7 +72,7 @@ struct vector[T] {
 
     pub static inline fn at (self: *const vector[T], idx: usize) -> T { return self.data[idx]; }
 
-    pub static inline fn get_ptr (self: *vector[T], idx: usize) -> *T { return (&self.data[0]) + idx; }
+    pub static inline fn get_ptr (self: *vector[T], idx: usize) -> *T { return &self.data[0] + idx; }
 
     pub static inline fn set (self: *vector[T], idx: usize, val: T) { self.data[idx] = val; }
 
@@ -108,9 +105,13 @@ struct vector[T] {
 
     pub static inline fn erase (self: *vector[T], idx: usize) {
         if idx >= self.size { return; }
-        for i in (idx + 1)..self.size {
-            self.data[i - 1] = self.data[i];
-        }
+        for i in idx + 1..self.size { self.data[i - 1] = self.data[i]; }
         self.size -= 1;
     }
+
+    pub static inline fn get_c_arr (self: *vector[T], size: *usize) -> *T {
+        *size = self.size;
+        return self.data;
+    }
+
 }

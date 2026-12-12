@@ -1,0 +1,34 @@
+#once
+#import "hashtable.idk"
+
+struct hashset[K, Hash, Eq] {
+    map: hashtable[K, u8, Hash, Eq],
+
+    pub static inline fn init () -> hashset[K, Hash, Eq] {
+        return .hashset[K, Hash, Eq]{ map: hashtable[K, u8, Hash, Eq].init () };
+    }
+
+    pub static inline fn with_capacity (capacity: usize) -> hashset[K, Hash, Eq] {
+        return .hashset[K, Hash, Eq]{ map: hashtable[K, u8, Hash, Eq].with_capacity (capacity) };
+    }
+
+    pub static inline fn deinit (self: *hashset[K, Hash, Eq]) { self.map.deinit (); }
+
+    pub static inline fn len (self: *const hashset[K, Hash, Eq]) -> usize { return self.map.len (); }
+
+    pub static inline fn capacity (self: *const hashset[K, Hash, Eq]) -> usize { return self.map.capacity (); }
+
+    pub static inline fn empty (self: *const hashset[K, Hash, Eq]) -> bool { return self.map.empty (); }
+
+    pub static inline fn clear (self: *hashset[K, Hash, Eq]) { self.map.clear (); }
+
+    pub static inline fn reserve (self: *hashset[K, Hash, Eq], min_cap: usize) { self.map.reserve (min_cap); }
+
+    pub static inline fn insert (self: *hashset[K, Hash, Eq], key: K) { self.map.put (key, 1); }
+
+    pub static inline fn contains (self: *const hashset[K, Hash, Eq], key: K) -> bool {
+        return self.map.contains (key);
+    }
+
+    pub static inline fn erase (self: *hashset[K, Hash, Eq], key: K) -> bool { return self.map.erase (key); }
+}

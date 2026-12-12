@@ -2,13 +2,17 @@
 
 A statically typed, C-transpiled language with explicit ptr (unlike certain C like language try to avoid), zero-cost monomorphization (WITHOUT THE BUREAUCRACY!) abd direct C ABI.
 
-```zig
+```rust
+
+#import "vector.idk"
+
 extern "C" {
     fn printf(fmt: *const char) -> i32;
 }
 
 pub fn main() -> i32 {
     printf("Hello world! Idk");
+    // var v: vector[i32] = vector[i32].init();
     return 0;
 }
 
@@ -21,7 +25,7 @@ pub fn main() -> i32 {
 - Scope bound defer
 - `extern C`
 - Now includes: a formatter, LSP server
-- Now includes: a std/, with C stdlib support (mostly) and STL cosplay (vector, deque, queue, stack)
+- Now includes: a std/, with C stdlib support (mostly) and STL cosplay (vector, deque, queue, stack, hashmap, pq, dsu)
 
 ## Compiler
 - Uses ANTLR4 for `grammar/idk.g4`
@@ -41,6 +45,7 @@ pub fn main() -> i32 {
 
 ```bash
 mkdir build && cd build  && cmake .. && make && cd .. # just make an alias atp
+sudo cmake --install build # to install in /usr/local/include/idk/std/  (ig)
 ```
 
 ### Usage
@@ -48,7 +53,7 @@ mkdir build && cd build  && cmake .. && make && cd .. # just make an alias atp
 build/idk program.idk out.c # read it
 
 # you can compile (i hope you know how to)
-gcc out.c -o out
+gcc out.c -o out # if it has main and all please check these things and deifnition of externed functions
 ./out  # outputs result of whatever questionable code you wrote and compiled
 ```
 
@@ -62,6 +67,9 @@ antlr4 -Dlanguage=Cpp -visitor -no-listener grammar/idk.g4
 ## Next Steps
 - Extended Library to add algorithms like sort, data structures like hashmap etc.
 
+## Testing
+- Welcomed
+- Also these are working on my leetcode solutions which is a good enough but non-edge-case testing
 
 ## Author
 Me (eremognosis)

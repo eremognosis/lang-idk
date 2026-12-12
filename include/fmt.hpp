@@ -275,11 +275,13 @@ class IdkFormatter {
                 out_ << "]";
             }
         } else if (const auto *un = dynamic_cast<const UnaryExpr *> (expr)) {
-            out_ << un->op;
-            bool need_paren = dynamic_cast<const BinaryExpr *> (un->rhs.get ()) ||
-                              dynamic_cast<const CastExpr *> (un->rhs.get ());
+            bool need_paren = (10 < parent_prec);
             if (need_paren) out_ << "(";
+            out_ << un->op;
+            bool rhs_unary = dynamic_cast<const UnaryExpr *> (un->rhs.get ()) != nullptr;
+            if (rhs_unary) out_ << "(";
             fmt_expr (un->rhs.get (), 10);
+            if (rhs_unary) out_ << ")";
             if (need_paren) out_ << ")";
         } else if (const auto *bin = dynamic_cast<const BinaryExpr *> (expr)) {
             int p           = bin_prec (bin->op);
@@ -290,7 +292,7 @@ class IdkFormatter {
             fmt_expr (bin->rhs.get (), p + 1);
             if (need_paren) out_ << ")";
         } else if (const auto *call = dynamic_cast<const CallExpr *> (expr)) {
-            fmt_expr (call->callee.get (), 11);
+            fmt_expr (call->callee.get (), 12);
             out_ << " (";
             for (size_t i = 0; i < call->args.size (); ++i) {
                 if (i > 0) out_ << ", ";
@@ -298,17 +300,17 @@ class IdkFormatter {
             }
             out_ << ")";
         } else if (const auto *idx = dynamic_cast<const IndexExpr *> (expr)) {
-            fmt_expr (idx->base.get (), 11);
+            fmt_expr (idx->base.get (), 12);
             out_ << "[";
             fmt_expr (idx->index.get (), 0);
             out_ << "]";
         } else if (const auto *fld = dynamic_cast<const FieldExpr *> (expr)) {
-            fmt_expr (fld->base.get (), 11);
+            fmt_expr (fld->base.get (), 12);
             out_ << "." << fld->field;
         } else if (const auto *cast = dynamic_cast<const CastExpr *> (expr)) {
-            bool need_paren = (parent_prec > 10) || dynamic_cast<const BinaryExpr *> (cast->expr.get ());
+            bool need_paren = (11 < parent_prec);
             if (need_paren) out_ << "(";
-            fmt_expr (cast->expr.get (), 10);
+            fmt_expr (cast->expr.get (), 11);
             out_ << " as " << fmt_type (cast->target_type);
             if (need_paren) out_ << ")";
         } else if (const auto *sl = dynamic_cast<const StructLitExpr *> (expr)) {

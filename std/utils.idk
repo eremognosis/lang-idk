@@ -14,3 +14,16 @@ static inline fn max[T, Cmp] (x: T, y: T) -> T {
 static inline fn lt_prim[T] (x: T, y: T) -> bool { return x < y; }
 
 static inline fn gt_prim[T] (x: T, y: T) -> bool { return x > y; }
+
+static inline fn swap[T] (x: *T, y: *T) {
+    if x == y || *x == *y { return; }
+    var tmp: T = *x;
+    *x = *y;
+    *y = tmp;
+}
+
+
+static inline fn swap_if_diff[T, Eqcmp](x: *T, y : *T) {
+    if x == y || Eqcmp(x, y) {return;}
+    swap[T](x, y);
+}
